@@ -4,19 +4,19 @@ from typing import Literal # Restringe um campo a uma lista de valores permitido
 
 from pydantic import field_validator # Permite criar regras de valiação personalizadas por campo
 
-# BaseSettings: classe que lê variáveis de ambiente/.env e valida os tipos
-# SettingsConfigDict: configura COMO a classe lê essas variáveis
+"""BaseSettings: classe que lê variáveis de ambiente/.env e valida os tipos
+SettingsConfigDict: configura COMO a classe lê essas variáveis"""
 from pydantic_settings import BaseSettings, SettingsConfigDict # Permite criar classes de configuração para o projeto
 
-# Pasta onde este arquivo (config.py) está.
-# Garante que o .env seja achado mesmo se você rodar o servidor de outra pasta.
+"""Pasta onde este arquivo (config.py) está.
+ Garante que o .env seja achado mesmo se você rodar o servidor de outra pasta."""
 BASE_DIR = Path(__file__).resolve().parent 
 
 class Settings(BaseSettings):
     #Define onde ler as coinfigurações
     model_config=SettingsConfigDict(
         env_file=BASE_DIR/'.env', # Caminho do arquivo .env
-        extra="ignore",
+        extra="ignore", #ignora variáveis do .env que não fora, declaradas aqui.
     )
 
     # Modo de execução. Só aceita "development" ou "production".
@@ -25,12 +25,12 @@ class Settings(BaseSettings):
     ENV: Literal["development", "production"] = "development"
 
     # Chave secreta para assinar os JWT.
-    # Sem valo padrão de propósito: se fatar no .env, a aplicação não inicia.
+    # Sem valor padrão de propósito: se fatar no .env, a aplicação não inicia.
     SECRET_KEY: str
 
     #String de conexão do banco. SQLite cria o arquivo taskboard.db na pasta atual.
     #em produção seria algo como postgresql://usuario:senha@host/banco
-    DATABASE_URL: str = "sqlite:///./taskboard.db"
+    DATABASE_URL: str = "sqlite+aiosqlite:///./taskboard.db"
 
     #Endereço  do frontend React (Vite) Será usado como CORS,
     #para que só o frontend consiga acessar a API pelo navegador.
@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     #validade do acess token (JWT curto), em minutos.
     ACCESS_TOKEN_MINUTES: int = 15
 
-    #validade do refresh token (JWT longo), em dias.
+    #validade do refresh token (opaco longo), em dias.
     REFRESH_TOKEN_DAYS: int = 7
 
     # Regra executada sobre o campo SECRET_KEY ao carregar as configurações.
@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     def validar_secret_key(cls, valor:str) -> str:
         # Política fail-fast: chave curta é fraca, entao a aplicação nem inicia
         if len(valor) < 32:
-            raise ValueError("SECRET_KEY deve ter no mínimo 32 caracteres")
+            raise ValueError("A chave secreta deve ter no mínimo 32 caracteres(política fail-fast)")
         return valor
 
     #Atalho para saber se estamos em produção
